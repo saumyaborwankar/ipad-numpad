@@ -1,98 +1,186 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import NumberInput from "@/components/NumberInput";
+import NumericKeypad from "@/components/NumericKeypad";
+import { StatusBar } from "expo-status-bar";
+import React, { useCallback, useState } from "react";
+import {
+  Animated,
+  StyleSheet,
+  Text,
+  TouchableWithoutFeedback,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const [displayValue, setDisplayValue] = useState("");
+  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+  const [keyboardAnim] = useState(new Animated.Value(0));
+  const [showDemo, setShowDemo] = useState(false);
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  const [renderCount, setRenderCount] = useState(0);
+  console.log("Home Screen Render");
+
+  const showKeyboard = () => {
+    setIsKeyboardVisible(true);
+  };
+
+  const hideKeyboard = () => {
+    setIsKeyboardVisible(false);
+  };
+
+  const handleInputPress = () => {
+    showKeyboard();
+  };
+
+  const handleNumberPress = useCallback((num: string) => {
+    setDisplayValue((prev) => prev + num);
+  }, []);
+
+  const handleDeletePress = useCallback(() => {
+    setDisplayValue((prev) => prev.slice(0, -1));
+  }, []);
+
+  const handleClearPress = useCallback(() => {
+    setDisplayValue("");
+  }, []);
+
+  const handleBackgroundPress = () => {
+    if (isKeyboardVisible) {
+      hideKeyboard();
+    }
+  };
+
+  return (
+    <TouchableWithoutFeedback onPress={handleBackgroundPress}>
+      <SafeAreaView style={styles.container}>
+        <StatusBar style="dark" />
+
+        <View style={styles.header}>
+          <Text style={styles.title}>Numeric Keypad for iPad</Text>
+          <Text style={styles.subtitle}>
+            Tap the input field to open the custom keyboard
+          </Text>
+        </View>
+        <Text style={styles.subtitle}>
+          Keyboard render count: {renderCount}
+        </Text>
+
+        <View style={styles.inputContainer}>
+          <NumberInput
+            value={displayValue}
+            onPress={handleInputPress}
+            placeholder="Tap to enter number"
+          />
+        </View>
+
+        {isKeyboardVisible && (
+          <View style={styles.keyboardWrapper}>
+            <NumericKeypad
+              onRender={() => setRenderCount((prev) => prev + 1)}
+              onNumberPress={handleNumberPress}
+              onDeletePress={handleDeletePress}
+              onClearPress={handleClearPress}
+            />
+          </View>
+        )}
+
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>
+            {isKeyboardVisible
+              ? "Tap outside to close keyboard • C to clear • ⌫ to delete"
+              : "Tap the input field above to open the custom numeric keyboard"}
+          </Text>
+        </View>
+      </SafeAreaView>
+    </TouchableWithoutFeedback>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flex: 1,
+    backgroundColor: "#F2F2F7",
+    paddingHorizontal: 24,
   },
-  stepContainer: {
-    gap: 8,
+  header: {
+    alignItems: "center",
+    marginTop: 60,
+    marginBottom: 50,
+  },
+  title: {
+    fontSize: 36,
+    fontWeight: "700",
+    color: "#1C1C1E",
+    marginBottom: 12,
+    textAlign: "center",
+  },
+
+  subtitle: {
+    fontSize: 20,
+    color: "#8E8E93",
+    fontWeight: "400",
+    textAlign: "center",
+    lineHeight: 28,
     marginBottom: 8,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
+  inputContainer: {
+    width: "100%",
+    marginBottom: 40,
+    alignItems: "center",
+  },
+  keyboardOverlay: {
+    position: "absolute",
     bottom: 0,
     left: 0,
-    position: 'absolute',
+    right: 0,
+    backgroundColor: "rgba(0, 0, 0, 0.1)",
+    paddingTop: 20,
+    paddingBottom: 40,
+    paddingHorizontal: 24,
+  },
+  keyboardWrapper: {
+    alignItems: "center",
+  },
+  footer: {
+    position: "absolute",
+    bottom: 40,
+    left: 24,
+    right: 24,
+    alignItems: "center",
+  },
+  footerText: {
+    fontSize: 16,
+    color: "#8E8E93",
+    textAlign: "center",
+    lineHeight: 24,
+    fontWeight: "400",
+  },
+  demoButton: {
+    backgroundColor: "#007AFF",
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 12,
+    marginTop: 8,
+  },
+  demoButtonText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  demoHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 24,
+    paddingTop: 20,
+    paddingBottom: 10,
+  },
+  backButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+  },
+  backButtonText: {
+    fontSize: 16,
+    color: "#007AFF",
+    fontWeight: "600",
   },
 });
